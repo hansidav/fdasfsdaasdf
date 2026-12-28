@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>МедКлиника — информационная система</title>
+<style>
+:root{
+  --bg:#eef4f7; --panel:#ffffff; --ink:#152430; --muted:#5b7183;
+  --brand:#0d6e8c; --brand-2:#0a9396; --accent:#e2694a;
+  --line:#d7e2ea; --ok:#2e9e5b; --err:#c04444;
+}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 "PT Sans",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3{line-height:1.25;margin:0 0 10px}
+a{color:var(--brand)}
+.container{max-width:1080px;margin:0 auto;padding:24px 20px}
+/* шапка */
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(21,36,48,.05)}
+.bar{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:19px;color:var(--brand)}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto;align-items:center}
+nav a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:bold}
+nav a:hover{background:#e3eef3}
+nav a.on{background:var(--brand);color:#fff}
+.userchip{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+/* виды */
+.view{display:none}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* плитки и карточки */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:20px}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:stretch}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:center;padding:34px 34px}
+.hero h1{font-size:34px;margin-bottom:12px}
+.lead{color:var(--muted);font-size:17px;margin:0 0 18px;max-width:52ch}
+.kicker{display:inline-block;background:#e0f2f2;color:var(--brand-2);font-weight:bold;font-size:13px;padding:4px 12px;border-radius:20px;margin-bottom:14px}
+.btn{display:inline-block;border:1px solid var(--brand);background:var(--brand);color:#fff;font:inherit;font-weight:bold;padding:10px 18px;border-radius:10px;cursor:pointer;text-decoration:none;transition:transform .12s,box-shadow .12s,background .12s}
+.btn:hover{background:var(--brand-2);border-color:var(--brand-2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(13,110,140,.25)}
+.btn.ghost{background:transparent;color:var(--brand)}
+.btn.ghost:hover{background:#e3f0f4;box-shadow:none}
+.btn.danger{background:var(--err);border-color:var(--err)}
+.btn.danger:hover{background:#a63535;border-color:#a63535}
+.btn.small{padding:5px 10px;font-size:13px;border-radius:8px}
+.btn:focus-visible,nav a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f2a35c;outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;text-align:center}
+.stat b{display:block;font-size:30px;color:var(--brand)}
+.stat span{color:var(--muted);font-size:14px}
+.svc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;transition:transform .15s,box-shadow .15s}
+.svc:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(21,36,48,.09)}
+.svc .ic{width:44px;height:44px;border-radius:12px;background:#e0f2f2;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.svc h3{font-size:17px;margin-bottom:6px}
+.svc p{margin:0;color:var(--muted);font-size:14px}
+/* формы */
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:bold;font-size:14px;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfdfe;color:var(--ink)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand-2)}
+.hint{color:var(--muted);font-size:13px;margin-top:4px}
+.msg{padding:10px 14px;border-radius:10px;font-size:14px;margin-bottom:14px;display:none}
+.msg.ok{display:block;background:#e6f5ec;color:var(--ok)}
+.msg.err{display:block;background:#fdecec;color:var(--err)}
+/* таблицы */
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#eef5f8;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:#f4f9fb}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12.5px;font-weight:bold}
+.tag.admin{background:#fdeee4;color:var(--accent)}
+.tag.doctor{background:#e0f2f2;color:var(--brand-2)}
+.tag.patient{background:#e7edf3;color:var(--muted)}
+.tag.ok{background:#e6f5ec;color:var(--ok)}
+.tag.off{background:#fdecec;color:var(--err)}
+/* вкладки админа */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{font:inherit;font-weight:bold;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;color:var(--muted)}
+.tabs button:hover{border-color:var(--brand-2);color:var(--brand)}
+.tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.tabpane{display:none}
+.tabpane.on{display:block;animation:fade .2s}
+/* прочее */
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;background:#fbfdfe;font-size:14.5px}
+.note b{white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sec-list{list-style:none;margin:0;padding:0}
+.sec-list li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.sec-list li:last-child{border-bottom:none}
+.sec-list svg{flex:none;margin-top:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.empty{color:var(--muted);font-style:italic;padding:14px 0}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;text-align:center;padding:22px}
+.toast{position:fixed;right:18px;bottom:18px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;max-width:340px;font-size:14.5px;z-index:50}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:var(--err)}
+@media (max-width:860px){
+  .grid2,.hero,.two{grid-template-columns:1fr}
+  .grid4,.stats{grid-template-columns:repeat(2,1fr)}
+  .grid3{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="7" fill="#0d6e8c"/><path d="M13 7h4v6h6v4h-6v6h-4v-6H7v-4h6z" fill="#fff"/><path d="M4 15h4l2-4 3 8 2-6 2 4h9" stroke="#0a9396" stroke-width="0" fill="none"/></svg>
+      МедКлиника
+    </span>
+    <nav id="nav">
+      <a href="#main" data-nav="main">Главная</a>
+      <a href="#appointments" data-nav="appointments" data-auth="1">Запись на приём</a>
+      <a href="#account" data-nav="account" data-auth="1">Личный кабинет</a>
+      <a href="#admin" data-nav="admin" data-role="admin">Админ-панель</a>
+      <span id="nav-auth"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ГЛАВНАЯ -->
+  <section class="view" id="view-main">
+    <div class="card hero">
+      <div>
+        <span class="kicker">Информационная система клиники</span>
+        <h1>Запись к врачу и медкарты — в одном окне</h1>
+        <p class="lead">Система хранит данные о пациентах, врачах, расписании приёмов, медицинских картах, результатах анализов и уведомлениях. Регистрируйтесь, записывайтесь на приём и следите за историей посещений.</p>
+        <div class="row">
+          <a class="btn" href="#register">Записаться на приём</a>
+          <a class="btn ghost" href="#login">Войти в систему</a>
+        </div>
+      </div>
+      <svg viewBox="0 0 320 220" role="img" aria-label="Иллюстрация: приём в клинике">
+        <rect x="0" y="0" width="320" height="220" rx="16" fill="#dcecef"/>
+        <rect x="30" y="24" width="150" height="150" rx="12" fill="#ffffff" stroke="#c6d9e2"/>
+        <path d="M46 90h30l8-16 12 34 10-22 8 12h30" fill="none" stroke="#0a9396" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="66" cy="52" r="12" fill="#e2694a"/>
+        <path d="M66 46v12M60 52h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <rect x="46" y="122" width="60" height="8" rx="4" fill="#c6d9e2"/>
+        <rect x="46" y="138" width="90" height="8" rx="4" fill="#c6d9e2"/>
+        <rect x="46" y="154" width="72" height="8" rx="4" fill="#c6d9e2"/>
+        <circle cx="248" cy="70" r="34" fill="#ffffff" stroke="#c6d9e2" stroke-width="2"/>
+        <path d="M248 52c-10 0-16 8-16 16 0 12 16 24 16 24s16-12 16-24c0-8-6-16-16-16z" fill="#e2694a"/>
+        <path d="M240 68h6l3-6 4 12 3-8 2 2h8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="222" y="118" width="70" height="56" rx="10" fill="#ffffff" stroke="#c6d9e2" stroke-width="2"/>
+        <rect x="232" y="130" width="50" height="6" rx="3" fill="#0d6e8c" opacity=".7"/>
+        <rect x="232" y="142" width="36" height="6" rx="3" fill="#c6d9e2"/>
+        <rect x="232" y="154" width="44" height="6" rx="3" fill="#c6d9e2"/>
+      </svg>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="stat-docs">4</b><span>врача в штате</span></div>
+      <div class="stat"><b id="stat-pats">2</b><span>пациента в базе</span></div>
+      <div class="stat"><b id="stat-aps">1</b><span>записей на приём</span></div>
+      <div class="stat"><b id="stat-cards">1</b><span>медицинских карт</span></div>
+    </div>
+
+    <h2 style="margin:26px 0 14px">Услуги клиники</h2>
+    <div class="grid4">
+      <div class="svc"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 20c0-4 3-7 8-7s8 3 8 7" fill="none" stroke="#0d6e8c" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" fill="none" stroke="#0d6e8c" stroke-width="2"/></svg></div><h3>Терапия</h3><p>Первичный приём, направление на анализы и наблюдение в динамике.</p></div>
+      <div class="svc"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6" fill="none" stroke="#0d6e8c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>Кардиология</h3><p>ЭКГ, контроль давления, расшифровка результатов анализов.</p></div>
+      <div class="svc"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="10" cy="14" r="7" fill="none" stroke="#0d6e8c" stroke-width="2"/><path d="M15 9l6-6M18 3l3 3M15 6l3 3" stroke="#0d6e8c" stroke-width="2" stroke-linecap="round"/></svg></div><h3>Анализы</h3><p>Забор крови и мочи, результаты появляются в вашей медкарте.</p></div>
+      <div class="svc"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="#0d6e8c" stroke-width="2.4" stroke-linecap="round"/></svg></div><h3>Запись онлайн</h3><p>Выберите врача, дату и свободное время — уведомление придёт в кабинет.</p></div>
+    </div>
+  </section>
+
+  <!-- РЕГИСТРАЦИЯ -->
+  <section class="view" id="view-register">
+    <div class="grid2">
+      <div class="card">
+        <h2>Регистрация пациента</h2>
+        <div class="msg" id="reg-msg"></div>
+        <form id="reg-form" autocomplete="off">
+          <input type="hidden" name="csrf" id="reg-csrf">
+          <div class="field"><label for="reg-fio">ФИО</label><input id="reg-fio" required placeholder="Иванов Иван Иванович"><div class="hint">Записывается в медицинскую карту</div></div>
+          <div class="two">
+            <div class="field"><label for="reg-birth">Дата рождения</label><input type="date" id="reg-birth"></div>
+            <div class="field"><label for="reg-phone">Телефон</label><input id="reg-phone" placeholder="+7 ___ ___-__-__"></div>
+          </div>
+          <div class="two">
+            <div class="field"><label for="reg-login">Логин</label><input id="reg-login" required minlength="3"><div class="hint">Не менее 3 символов, только уникальный</div></div>
+            <div class="field"><label for="reg-role">Роль</label><select id="reg-role"><option value="patient">Пациент</option><option value="doctor">Врач</option></select></div>
+          </div>
+          <div class="two">
+            <div class="field"><label for="reg-pass">Пароль</label><input type="password" id="reg-pass" required minlength="6"><div class="hint">Не менее 6 символов</div></div>
+            <div class="field"><label for="reg-pass2">Повтор пароля</label><input type="password" id="reg-pass2" required minlength="6"></div>
+          </div>
+          <button class="btn" type="submit">Зарегистрироваться</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Как система защищает данные</h2>
+        <ul class="sec-list">
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>Пароли хранятся только в виде хеша с солью — в открытом виде их нет.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>В каждую форму встроен CSRF-токен: подделка запроса отсеивается.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>Ввод проверяется и выводится через textContent — XSS-скрипт не сработает.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>Разграничение ролей: пациент видит только свои записи и свою карту.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- АВТОРИЗАЦИЯ -->
+  <section class="view" id="view-login">
+    <div class="grid2">
+      <div class="card">
+        <h2>Вход в систему</h2>
+        <div class="msg" id="login-msg"></div>
+        <form id="login-form" autocomplete="off">
+          <input type="hidden" name="csrf" id="login-csrf">
+          <div class="field"><label for="login-login">Логин</label><input id="login-login" required></div>
+          <div class="field"><label for="login-pass">Пароль</label><input type="password" id="login-pass" required></div>
+          <button class="btn" type="submit" id="login-btn">Войти</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Демонстрационные учётные записи</h2>
+        <div class="tblwrap"><table>
+          <thead><tr><th>Роль</th><th>Логин</th><th>Пароль</th></tr></thead>
+          <tbody>
+            <tr><td><span class="tag admin">Администратор</span></td><td>admin</td><td>admin123</td></tr>
+            <tr><td><span class="tag doctor">Врач</span></td><td>petrova</td><td>doctor123</td></tr>
+            <tr><td><span class="tag patient">Пациент</span></td><td>patient</td><td>patient123</td></tr>
+          </tbody>
+        </table></div>
+        <div class="note" style="margin-top:14px">🔒 В демоверсии база данных имитируется хранилищем браузера, поэтому вход работает без сервера.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЗАПИСЬ НА ПРИЁМ -->
+  <section class="view" id="view-appointments">
+    <div class="grid2">
+      <div class="card">
+        <h2>Запись на приём</h2>
+        <div class="msg" id="appt-msg"></div>
+        <form id="appt-form" autocomplete="off">
+          <input type="hidden" name="csrf" id="appt-csrf">
+          <div class="field"><label for="appt-doc">Врач</label><select id="appt-doc"></select></div>
+          <div class="two">
+            <div class="field"><label for="appt-date">Дата приёма</label><input type="date" id="appt-date" required></div>
+            <div class="field"><label for="appt-time">Время</label><select id="appt-time"></select></div>
+          </div>
+          <button class="btn" type="submit">Записаться</button>
+        </form>
+        <div class="note" style="margin-top:14px">⏱️ Время занято у выбранного врача? Система не даст записаться на тот же слот повторно.</div>
+      </div>
+      <div class="card">
+        <h2>Расписание врачей</h2>
+        <div class="tblwrap"><table>
+          <thead><tr><th>Врач</th><th>Дни</th><th>Часы</th><th>Кабинет</th></tr></thead>
+          <tbody id="sched-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="hist-title">История посещений</h2>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Дата</th><th>Время</th><th>Врач</th><th>Пациент</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="hist-body"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ЛИЧНЫЙ КАБИНЕТ -->
+  <section class="view" id="view-account">
+    <div class="grid2">
+      <div class="card">
+        <h2>Профиль</h2>
+        <div class="tblwrap"><table>
+          <tbody id="profile-body"></tbody>
+        </table></div>
+        <div class="row" style="margin-top:14px"><button class="btn danger small" id="logout-btn">Выйти из системы</button></div>
+      </div>
+      <div class="card">
+        <h2>Уведомления</h2>
+        <div id="notif-box"></div>
+      </div>
+    </div>
+    <div class="card" id="card-patient">
+      <h2>Моя медицинская карта</h2>
+      <div id="own-card"></div>
+    </div>
+  </section>
+
+  <!-- АДМИН-ПАНЕЛЬ -->
+  <section class="view" id="view-admin">
+    <div class="card">
+      <div class="spread">
+        <h2 style="margin:0">Панель администратора</h2>
+        <span class="tag admin">Роль: администратор</span>
+      </div>
+      <div class="hint" style="margin-top:6px">Доступна только пользователям с ролью «Администратор». Остальным раздел не показывается.</div>
+    </div>
+    <div class="tabs" id="admin-tabs">
+      <button class="on" data-tab="doctors">Врачи</button>
+      <button data-tab="patients">Пациенты</button>
+      <button data-tab="schedule">Расписание</button>
+      <button data-tab="cards">Медкарты</button>
+      <button data-tab="users">Пользователи</button>
+      <button data-tab="security">Безопасность</button>
+    </div>
+    <div class="tabpane on" id="tab-doctors">
+      <div class="card">
+        <h3>Добавить врача</h3>
+        <form id="doc-form" class="row" autocomplete="off" style="align-items:end">
+          <input type="hidden" name="csrf" id="doc-csrf">
+          <div class="field" style="flex:2;min-width:200px"><label for="doc-fio">ФИО врача</label><input id="doc-fio" required></div>
+          <div class="field" style="flex:1;min-width:160px"><label for="doc-spec">Специальность</label><input id="doc-spec" required></div>
+          <div class="field" style="flex:0;min-width:110px"><label for="doc-cab">Кабинет</label><input id="doc-cab" required></div>
+          <button class="btn" type="submit">Добавить</button>
+        </form>
+        <div class="tblwrap" style="margin-top:14px"><table>
+          <thead><tr><th>ФИО</th><th>Специальность</th><th>Кабинет</th><th></th></tr></thead>
+          <tbody id="docs-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="tabpane" id="tab-patients">
+      <div class="card">
+        <h3>Пациенты клиники</h3>
+        <div class="tblwrap"><table>
+          <thead><tr><th>ФИО</th><th>Дата рождения</th><th>Телефон</th><th>Приёмов</th></tr></thead>
+          <tbody id="pats-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="tabpane" id="tab-schedule">
+      <div class="card">
+        <h3>Расписание</h3>
+        <form id="sched-form" class="row" autocomplete="off" style="align-items:end">
+          <input type="hidden" name="csrf" id="sched-csrf">
+          <div class="field" style="flex:1;min-width:200px"><label for="sched-doc">Врач</label><select id="sched-doc"></select></div>
+          <div class="field" style="min-width:160px"><label for="sched-day">Дни</label><select id="sched-day"><option>Пн–Пт</option><option>Пн, Ср, Пт</option><option>Вт, Чт</option><option>Сб</option></select></div>
+          <div class="field" style="min-width:160px"><label for="sched-hours">Часы</label><select id="sched-hours"><option>09:00–15:00</option><option>09:00–17:00</option><option>14:00–20:00</option></select></div>
+          <button class="btn" type="submit">Добавить</button>
+        </form>
+        <div class="tblwrap" style="margin-top:14px"><table>
+          <thead><tr><th>Врач</th><th>Дни</th><th>Часы</th><th>Кабинет</th><th></th></tr></thead>
+          <tbody id="sched-admin-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="tabpane" id="tab-cards">
+      <div class="card">
+        <h3>Медицинские карты</h3>
+        <form id="entry-form" class="row" autocomplete="off" style="align-items:end">
+          <input type="hidden" name="csrf" id="entry-csrf">
+          <div class="field" style="flex:1;min-width:220px"><label for="entry-pat">Пациент</label><select id="entry-pat"></select></div>
+          <div class="field" style="flex:1;min-width:220px"><label for="entry-doc">Врач</label><select id="entry-doc"></select></div>
+          <div class="field" style="min-width:140px"><label for="entry-date">Дата</label><input type="date" id="entry-date" required></div>
+          <div class="field" style="flex:1.4;min-width:240px"><label for="entry-diag">Диагноз / заключение</label><input id="entry-diag" required></div>
+          <button class="btn" type="submit">Внести запись</button>
+        </form>
+        <div class="tblwrap" style="margin-top:14px"><table>
+          <thead><tr><th>Дата</th><th>Пациент</th><th>Врач</th><th>Заключение</th></tr></thead>
+          <tbody id="cards-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="tabpane" id="tab-users">
+      <div class="card">
+        <h3>Пользователи системы</h3>
+        <div class="tblwrap"><table>
+          <thead><tr><th>Логин</th><th>ФИО</th><th>Роль</th><th></th></tr></thead>
+          <tbody id="users-body"></tbody>
+        </table></div>
+        <div class="note" style="margin-top:12px">🛡️ Учётную запись администратора удалить нельзя — иначе можно потерять доступ к управлению.</div>
+      </div>
+    </div>
+    <div class="tabpane" id="tab-security">
+      <div class="card">
+        <h3>Подсистема безопасности</h3>
+        <ul class="sec-list">
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span><b>Роли:</b> администратор, врач, пациент. Права проверяются при открытии раздела и в каждом действии.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span><b>Пароли:</b> хранятся только как хеш с солью (алгоритм djb2 в демоверсии).</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span><b>CSRF:</b> токен генерируется при входе, вставляется в формы и проверяется при отправке.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span><b>XSS:</b> пользовательский текст выводится через textContent и не исполняется как разметка.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V4z" fill="#0a9396"/><path d="M6 9l2 2 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span><b>Валидация:</b> обязательные поля, длины логина и пароля, контроль даты приёма (не в прошлом).</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>ИС «МедКлиника» · ПМ 05 «Проектирование и разработка информационных систем» · демоверсия в браузере</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- Данные (имитация БД в localStorage) ---------- */
+const DB_KEY="mc_db_v1", SES_KEY="mc_session_v1";
+const SALT="mc2026_salt";
+function hash(s){let h=5381;for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0;}return h.toString(16).padStart(8,"0");}
+function uid(prefix){return prefix+"_"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);}
+function loadDB(){try{const d=JSON.parse(localStorage.getItem(DB_KEY));return d||null;}catch(e){return null;}}
+function saveDB(){localStorage.setItem(DB_KEY,JSON.stringify(db));}
+function seedDB(){
+  db={
+    users:[
+      {id:uid("u"),id:"u_admin",login:"admin",hash:hash("admin123"+SALT),role:"admin",fio:"Фомина Галина Александровна"},
+      {id:uid("u"),id:"u_doc",login:"petrova",hash:hash("doctor123"+SALT),role:"doctor",fio:"Петрова Мария Сергеевна"},
+      {id:uid("u"),id:"u_pat",login:"patient",hash:hash("patient123"+SALT),role:"patient",fio:"Смирнов Игорь Андреевич"}
+    ],
+    doctors:[
+      {id:uid("d"),fio:"Иванов Александр Петрович",spec:"Терапевт",cab:"204"},
+      {id:uid("d"),fio:"Петрова Мария Сергеевна",spec:"Кардиолог",cab:"310"},
+      {id:uid("d"),fio:"Сидорова Елена Викторовна",spec:"Педиатр",cab:"118"},
+      {id:uid("d"),fio:"Козлов Дмитрий Николаевич",spec:"Хирург",cab:"401"}
+    ],
+    patients:[
+      {id:uid("p"),fio:"Смирнов Игорь Андреевич",birth:"1989-05-14",phone:"+7 (927) 300-11-22"},
+      {id:uid("p"),fio:"Кузнецова Ольга Владимировна",birth:"1994-11-02",phone:"+7 (937) 481-90-03"}
+    ],
+    schedule:[
+      {id:uid("s"),doctorId:0,day:"Пн–Пт",hours:"09:00–15:00",cab:"204"},
+      {id:uid("s"),doctorId:1,day:"Пн, Ср, Пт",hours:"09:00–17:00",cab:"310"},
+      {id:uid("s"),doctorId:2,day:"Пн–Пт",hours:"10:00–16:00",cab:"118"},
+      {id:uid("s"),doctorId:3,day:"Вт, Чт",hours:"14:00–20:00",cab:"401"}
+    ],
+    cards:[
+      {id:uid("c"),patientId:0,doctorId:1,date:"2026-11-18",diag:"Артериальная гипертензия 1 ст.",notes:"Назначен контроль давления, повторный приём через месяц."},
+      {id:uid("c"),patientId:1,doctorId:0,date:"2026-12-05",diag:"ОРВИ",notes:"Симптоматическое лечение, освобождение от работы на 5 дней."}
+    ],
+    appointments:[
+      {id:uid("a"),userId:"u_pat",patientIdx:0,doctorId:1,date:"2026-12-30",time:"10:00",status:"Записан"}
+    ],
+    notifs:[]
+  };
+  saveDB();
+}
+let db=loadDB(); if(!db) seedDB();
+
+/* ---------- Сессия и безопасность ---------- */
+let session=null;
+function loadSession(){try{session=JSON.parse(localStorage.getItem(SES_KEY));}catch(e){session=null;}}
+function saveSession(){if(session)localStorage.setItem(SES_KEY,JSON.stringify(session));else localStorage.removeItem(SES_KEY);}
+loadSession();
+function me(){if(!session)return null;return db.users.find(u=>u.id===session.userId)||null;}
+function newToken(){return uid("tok");}
+const pageToken=uid("csrf");
+function freshSession(user){
+  session={userId:user.id,token:newToken(),csrf:uid("csrf")};
+  saveSession();
+  document.querySelectorAll("input[name=csrf]").forEach(i=>i.value=session.csrf);
+}
+function dropSession(){
+  session=null;saveSession();
+  document.querySelectorAll("input[name=csrf]").forEach(i=>i.value=pageToken);
+}
+function checkCsrf(form){const v=form.querySelector("input[name=csrf]").value;return v===(session?session.csrf:pageToken);}
+
+/* ---------- Утилиты интерфейса ---------- */
+const toastEl=document.getElementById("toast");
+let toastTimer=null;
+function toast(text,err){toastEl.textContent=text;toastEl.classList.toggle("err",!!err);toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),2800);}
+function msg(id,text,err){const m=document.getElementById(id);m.textContent=text;m.className="msg "+(err?"err":"ok");if(!text)m.className="msg";}
+function esc(node,txt){node.textContent=txt;}
+function fmtRole(r){return r==="admin"?"Администратор":(r==="doctor"?"Врач":"Пациент");}
+function docById(id){return db.doctors.find(d=>d.id===id)||null;}
+function patById(id){return db.patients.find(p=>p.id===id)||null;}
+function userById(id){return db.users.find(u=>u.id===id)||null;}
+function patIdxOfUser(u){return db.patients.findIndex(p=>p.fio===u.fio);}
+
+/* ---------- Навигация ---------- */
+function updateNav(){
+  const u=me();
+  document.querySelectorAll("#nav a[data-auth]").forEach(a=>{a.style.display=u?"":"none";});
+  document.querySelectorAll("#nav a[data-role]").forEach(a=>{a.style.display=(u&&u.role==="admin")?"":"none";});
+  document.querySelectorAll("#nav a").forEach(a=>{a.classList.toggle("on",a.dataset.nav===currentView);});
+  const box=document.getElementById("nav-auth");
+  box.textContent="";
+  if(u){
+    const chip=document.createElement("span");chip.className="userchip";
+    const b=document.createElement("b");esc(b,u.login);
+    chip.appendChild(b);
+    const t=document.createElement("span");t.textContent="· "+fmtRole(u.role);chip.appendChild(t);
+    const btn=document.createElement("a");btn.href="#main";btn.textContent="Выход";btn.style.color="var(--accent)";
+    btn.addEventListener("click",e=>{e.preventDefault();dropSession();toast("Вы вышли из системы");showView("main");});
+    chip.appendChild(btn);
+    box.appendChild(chip);
+  }else{
+    const l=document.createElement("a");l.href="#login";l.textContent="Вход";
+    const r=document.createElement("a");r.href="#register";r.textContent="Регистрация";
+    box.appendChild(l);box.appendChild(r);
+  }
+}
+let currentView="main";
+function showView(name){
+  currentView=name;
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  const v=document.getElementById("view-"+name); if(v)v.classList.add("active");
+  updateNav();
+  document.querySelectorAll("#nav a").forEach(a=>{a.classList.toggle("on",a.dataset.nav===name);});
+  if(name==="appointments"){fillBookForm();renderScheduleTable("sched-body");renderHistory();}
+  if(name==="account")renderAccount();
+  if(name==="admin")renderAdmin();
+  if(name==="main")renderStats();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function route(){
+  const h=(location.hash||"#main").slice(1)||"main";
+  const known=["main","register","login","appointments","account","admin"];
+  const name=known.includes(h)?h:"main";
+  const guarded=["appointments","account","admin"];
+  if(guarded.includes(name)&&!me()){toast("Требуется вход в систему",true);location.hash="#login";return;}
+  if(name==="admin"&&me().role!=="admin"){toast("Доступ запрещён: недостаточно прав",true);location.hash="#main";return;}
+  showView(name);
+}
+window.addEventListener("hashchange",route);
+
+/* ---------- Регистрация ---------- */
+document.getElementById("reg-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!checkCsrf(e.target)){msg("reg-msg","Ошибка безопасности: неверный CSRF-токен. Обновите страницу.",true);return;}
+  const fio=document.getElementById("reg-fio").value.trim();
+  const birth=document.getElementById("reg-birth").value;
+  const phone=document.getElementById("reg-phone").value.trim();
+  const login=document.getElementById("reg-login").value.trim();
+  const pass=document.getElementById("reg-pass").value;
+  const pass2=document.getElementById("reg-pass2").value;
+  const role=document.getElementById("reg-role").value;
+  if(fio.length<5){msg("reg-msg","Введите ФИО полностью.",true);return;}
+  if(login.length<3){msg("reg-msg","Логин должен быть не короче 3 символов.",true);return;}
+  if(db.users.some(u=>u.login===login)){msg("reg-msg","Такой логин уже занят.",true);return;}
+  if(pass.length<6){msg("reg-msg","Пароль должен быть не короче 6 символов.",true);return;}
+  if(pass!==pass2){msg("reg-msg","Пароли не совпадают.",true);return;}
+  const u={id:uid("u"),login:login,hash:hash(pass+SALT),role:role,fio:fio};
+  db.users.push(u);
+  if(role==="patient"){db.patients.push({id:uid("p"),fio:fio,birth:birth,phone:phone});}
+  saveDB();
+  freshSession(u);
+  msg("reg-msg","");
+  toast("Регистрация прошла успешно. Вы вошли в систему.");
+  location.hash=role==="admin"?"#admin":"#main";
+});
+
+/* ---------- Вход ---------- */
+document.getElementById("login-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!checkCsrf(e.target)){msg("login-msg","Ошибка безопасности: неверный CSRF-токен. Обновите страницу.",true);return;}
+  const login=document.getElementById("login-login").value.trim();
+  const pass=document.getElementById("login-pass").value;
+  const u=db.users.find(x=>x.login===login);
+  if(!u||u.hash!==hash(pass+SALT)){msg("login-msg","Неверный логин или пароль.",true);return;}
+  freshSession(u);
+  msg("login-msg","");
+  toast("Добро пожаловать, "+u.fio.split(" ")[0]+"!");
+  location.hash=u.role==="admin"?"#admin":"#main";
+});
+
+/* ---------- Запись на приём ---------- */
+function fillBookForm(){
+  const sel=document.getElementById("appt-doc");
+  sel.innerHTML="";
+  db.doctors.forEach(d=>{const o=document.createElement("option");o.value=d.id;esc(o,d.fio+" — "+d.spec);sel.appendChild(o);});
+  const tm=document.getElementById("appt-time");
+  if(!tm.options.length){["09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00"].forEach(t=>{const o=document.createElement("option");o.value=t;o.textContent=t;tm.appendChild(o);});}
+  const dt=document.getElementById("appt-date");
+  dt.min=new Date().toISOString().slice(0,10);
+  if(!dt.value)dt.value=dt.min;
+}
+document.getElementById("appt-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!checkCsrf(e.target)){msg("appt-msg","Ошибка безопасности: неверный CSRF-токен.",true);return;}
+  const d=docById(document.getElementById("appt-doc").value);
+  const date=document.getElementById("appt-date").value;
+  const time=document.getElementById("appt-time").value;
+  if(!d){msg("appt-msg","Выберите врача.",true);return;}
+  if(!date||date<new Date().toISOString().slice(0,10)){msg("appt-msg","Дата приёма не может быть в прошлом.",true);return;}
+  if(db.appointments.some(a=>a.doctorId===d.id&&a.date===date&&a.time===time&&a.status==="Записан")){
+    msg("appt-msg","Этот слот уже занят. Выберите другое время или врача.",true);return;}
+  const u=me();
+  db.appointments.push({id:uid("a"),userId:u.id,patientIdx:patIdxOfUser(u),doctorId:d.id,date:date,time:time,status:"Записан"});
+  db.notifs.push({id:uid("n"),userId:u.id,text:"Вы записаны к "+d.spec+" "+d.fio+" на "+date+" в "+time+".",ts:new Date().toLocaleString("ru-RU")});
+  saveDB();
+  msg("appt-msg","Запись оформлена: "+d.fio+", "+date+" в "+time+".");
+  renderHistory();renderStats();
+});
+
+function renderHistory(){
+  const u=me();if(!u)return;
+  document.getElementById("hist-title").textContent=(u.role==="patient")?"История посещений":"История посещений (все пациенты)";
+  const body=document.getElementById("hist-body");
+  body.textContent="";
+  let list=db.appointments;
+  if(u.role==="patient"){const pi=patIdxOfUser(u);list=list.filter(a=>a.patientIdx===pi||a.userId===u.id);}
+  if(!list.length){const r=document.createElement("tr");const c=document.createElement("td");c.colSpan=6;c.className="empty";c.textContent="Записей пока нет";r.appendChild(c);body.appendChild(r);return;}
+  list.forEach(a=>{
+    const d=docById(a.doctorId);
+    const tr=document.createElement("tr");
+    [a.date,a.time,d?d.fio+" ("+d.spec+")":"—",patientName(a),a.status].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});
+    const td=document.createElement("td");
+    if(a.status==="Записан"){
+      const b=document.createElement("button");b.className="btn danger small";b.textContent="Отменить";
+      b.addEventListener("click",()=>{if(!checkCsrf({querySelector:s=>document.getElementById("appt-csrf")})){toast("Ошибка CSRF-токена",true);return;}
+        a.status="Отменён";saveDB();renderHistory();toast("Приём отменён");});
+      td.appendChild(b);
+    }
+    tr.appendChild(td);body.appendChild(tr);
+  });
+}
+function patientName(a){
+  if(a.patientIdx!=null&&db.patients[a.patientIdx])return db.patients[a.patientIdx].fio;
+  const u=userById(a.userId);return u?u.fio:"—";
+}
+function renderScheduleTable(target){
+  const body=document.getElementById(target);
+  body.textContent="";
+  db.schedule.forEach(s=>{
+    const d=db.doctors[s.doctorId];
+    const tr=document.createElement("tr");
+    [d?d.fio:"—",s.day,s.hours,d?d.cab:"—"].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});
+    if(target==="sched-admin-body"){
+      const td=document.createElement("td");
+      const b=document.createElement("button");b.className="btn danger small";b.textContent="Удалить";
+      b.addEventListener("click",()=>{db.schedule=db.schedule.filter(x=>x.id!==s.id);saveDB();renderScheduleTable("sched-admin-body");toast("Строка расписания удалена");});
+      td.appendChild(b);tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+}
+
+/* ---------- Личный кабинет ---------- */
+function renderAccount(){
+  const u=me();if(!u)return;
+  const pb=document.getElementById("profile-body");
+  pb.textContent="";
+  [["ФИО",u.fio],["Логин",u.login],["Роль",fmtRole(u.role)],["Сессия","активна, токен "+session.token.slice(0,8)+"…"]].forEach(p=>{
+    const tr=document.createElement("tr");
+    const t1=document.createElement("td");t1.style.fontWeight="bold";t1.textContent=p[0];
+    const t2=document.createElement("td");t2.textContent=p[1];
+    tr.appendChild(t1);tr.appendChild(t2);pb.appendChild(tr);
+  });
+  const nb=document.getElementById("notif-box");
+  nb.textContent="";
+  const list=db.notifs.filter(n=>n.userId===u.id).slice(-6).reverse();
+  if(!list.length){const p=document.createElement("p");p.className="empty";p.textContent="Новых уведомлений нет";nb.appendChild(p);}
+  list.forEach(n=>{
+    const d=document.createElement("div");d.className="note";d.style.marginBottom="10px";
+    const b=document.createElement("b");b.textContent="🔔";d.appendChild(b);
+    const s=document.createElement("span");s.textContent=n.text+" ("+n.ts+")";d.appendChild(s);
+    nb.appendChild(d);
+  });
+  const cardBox=document.getElementById("own-card");
+  cardBox.textContent="";
+  if(u.role==="patient"){
+    const pi=patIdxOfUser(u);
+    const entries=db.cards.filter(c=>c.patientId===pi||(c.patientId!=null&&db.patients[pi]&&c.patientId===db.patients[pi].id));
+    const p=pi>=0?db.patients[pi]:null;
+    const head=document.createElement("p");
+    if(p){head.textContent="Пациент: "+p.fio+(p.birth?", дата рождения "+p.birth:"")+(p.phone?", телефон "+p.phone:"");}
+    cardBox.appendChild(head);
+    if(!entries.length){const e2=document.createElement("p");e2.className="empty";e2.textContent="Записей в карте нет";cardBox.appendChild(e2);}
+    entries.forEach(c=>{
+      const d2=docById(c.doctorId);
+      const div=document.createElement("div");div.className="note";div.style.marginBottom="10px";
+      const b=document.createElement("b");b.textContent=c.date;div.appendChild(b);
+      const s=document.createElement("span");s.textContent=(d2?d2.spec+", "+d2.fio+": ":"")+c.diag+(c.notes?" — "+c.notes:"");div.appendChild(s);
+      cardBox.appendChild(div);
+    });
+  }else{
+    const p=document.createElement("p");p.className="empty";p.textContent="Медицинская карта доступна пациентам; врачам и администратору — в админ-панели на вкладке «Медкарты».";
+    cardBox.appendChild(p);
+  }
+}
+document.getElementById("logout-btn").addEventListener("click",()=>{dropSession();toast("Вы вышли из системы");showView("main");});
+
+/* ---------- Админ-панель ---------- */
+document.getElementById("admin-tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll("#admin-tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".tabpane").forEach(p=>p.classList.toggle("on",p.id==="tab-"+b.dataset.tab));
+});
+function renderAdmin(){
+  const u=me();if(!u||u.role!=="admin")return;
+  fillSelect("sched-doc",db.doctors.map(d=>d.fio+" — "+d.spec));
+  fillSelect("entry-doc",db.doctors.map(d=>d.fio+" ("+d.spec+")"));
+  fillSelect("entry-pat",db.patients.map(p=>p.fio));
+  const dt=document.getElementById("entry-date");if(!dt.value)dt.value=new Date().toISOString().slice(0,10);
+  // врачи
+  const db_=document.getElementById("docs-body");db_.textContent="";
+  db.doctors.forEach(d=>{
+    const tr=document.createElement("tr");
+    [d.fio,d.spec,d.cab].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});
+    const td=document.createElement("td");const b=document.createElement("button");b.className="btn danger small";b.textContent="Удалить";
+    b.addEventListener("click",()=>{if(db.doctors.length<=1){toast("Нельзя удалить последнего врача",true);return;}db.doctors=db.doctors.filter(x=>x.id!==d.id);db.schedule=db.schedule.filter(s=>s.doctorId!==d.id);saveDB();renderAdmin();toast("Врач удалён вместе со строками расписания");});
+    td.appendChild(b);tr.appendChild(td);db_.appendChild(tr);
+  });
+  // пациенты
+  const pb=document.getElementById("pats-body");pb.textContent="";
+  db.patients.forEach(p=>{
+    const cnt=db.appointments.filter(a=>a.patientIdx===db.patients.indexOf(p)&&a.status==="Записан").length;
+    const tr=document.createElement("tr");
+    [p.fio,p.birth||"—",p.phone||"—",String(cnt)].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});
+    pb.appendChild(tr);
+  });
+  renderScheduleTable("sched-admin-body");
+  // карты
+  const cb=document.getElementById("cards-body");cb.textContent="";
+  db.cards.forEach(c=>{
+    const p=c.patientId!=null?patById(c.patientId):null;
+    const d=docById(c.doctorId);
+    const tr=document.createElement("tr");
+    [c.date,p?p.fio:"—",d?d.fio:"—",c.diag+(c.notes?" — "+c.notes:"")].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});
+    cb.appendChild(tr);
+  });
+  // пользователи
+  const ub=document.getElementById("users-body");ub.textContent="";
+  db.users.forEach(x=>{
+    const tr=document.createElement("tr");
+    [x.login,x.fio,fmtRole(x.role)].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});
+    const td=document.createElement("td");
+    if(x.role!=="admin"){
+      const b=document.createElement("button");b.className="btn danger small";b.textContent="Удалить";
+      b.addEventListener("click",()=>{db.users=db.users.filter(y=>y.id!==x.id);saveDB();renderAdmin();toast("Пользователь удалён");});
+      td.appendChild(b);
+    }
+    tr.appendChild(td);ub.appendChild(tr);
+  });
+}
+document.getElementById("doc-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!checkCsrf(e.target)){toast("Ошибка CSRF-токена",true);return;}
+  const fio=document.getElementById("doc-fio").value.trim();
+  const spec=document.getElementById("doc-spec").value.trim();
+  const cab=document.getElementById("doc-cab").value.trim();
+  if(fio.length<5||spec.length<3){toast("Заполните ФИО и специальность врача",true);return;}
+  db.doctors.push({id:uid("d"),fio:fio,spec:spec,cab:cab});
+  saveDB();renderAdmin();e.target.reset();
+  document.getElementById("doc-csrf").value=session.csrf;
+  toast("Врач добавлен");
+});
+document.getElementById("sched-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!checkCsrf(e.target)){toast("Ошибка CSRF-токена",true);return;}
+  const di=document.getElementById("sched-doc").selectedIndex;
+  if(di<0||!db.doctors[di]){toast("Выберите врача",true);return;}
+  db.schedule.push({id:uid("s"),doctorId:di,day:document.getElementById("sched-day").value,hours:document.getElementById("sched-hours").value,cab:db.doctors[di].cab});
+  saveDB();renderScheduleTable("sched-admin-body");toast("Строка расписания добавлена");
+});
+document.getElementById("entry-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!checkCsrf(e.target)){toast("Ошибка CSRF-токена",true);return;}
+  const pi=document.getElementById("entry-pat").selectedIndex;
+  const di=document.getElementById("entry-doc").selectedIndex;
+  const date=document.getElementById("entry-date").value;
+  const diag=document.getElementById("entry-diag").value.trim();
+  if(pi<0||di<0||!diag){toast("Заполните все поля записи",true);return;}
+  db.cards.push({id:uid("c"),patientId:db.patients[pi]?db.patients[pi].id:null,doctorId:db.doctors[di].id,date:date,diag:diag,notes:""});
+  saveDB();renderAdmin();e.target.reset();
+  document.getElementById("entry-csrf").value=session.csrf;
+  document.getElementById("entry-date").value=new Date().toISOString().slice(0,10);
+  toast("Запись внесена в медкарту");
+});
+function fillSelect(id,items){
+  const s=document.getElementById(id);const cur=s.value;s.innerHTML="";
+  items.forEach(t=>{const o=document.createElement("option");o.textContent=t;s.appendChild(o);});
+  if(cur&&[...s.options].some(o=>o.textContent===cur))s.value=cur;
+}
+
+/* ---------- Статистика на главной ---------- */
+function renderStats(){
+  document.getElementById("stat-docs").textContent=db.doctors.length;
+  document.getElementById("stat-pats").textContent=db.patients.length;
+  document.getElementById("stat-aps").textContent=db.appointments.filter(a=>a.status==="Записан").length;
+  document.getElementById("stat-cards").textContent=db.cards.length;
+}
+
+/* ---------- Старт ---------- */
+function init(){
+  const t=session?session.csrf:pageToken;
+  ["reg-csrf","login-csrf","appt-csrf","doc-csrf","sched-csrf","entry-csrf"].forEach(id=>{document.getElementById(id).value=t;});
+  if(!location.hash||location.hash==="#")location.hash="#main";
+  route();
+}
+window.addEventListener("load",init);
+</script>
+</body>
+</html>
